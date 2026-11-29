@@ -1,4 +1,5 @@
 import java.time.LocalDate;
+import java.time.DayOfWeek;
 
 /** Represents one completed activity. */
 public class ActivityLog {
@@ -32,5 +33,13 @@ public class ActivityLog {
 
     public double getCaloriesBurned() {
         return activity.calculateCalories(minutes);
+    }
+
+    public boolean isThisWeek() {
+        LocalDate today = LocalDate.now();
+        LocalDate monday = today.with(DayOfWeek.MONDAY);
+        LocalDate sunday = monday.plusDays(6);
+
+        return !date.isBefore(monday) && !date.isAfter(sunday);
     }
 }
