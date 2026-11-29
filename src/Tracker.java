@@ -1,18 +1,17 @@
 import java.util.ArrayList;
 
-/** Stores activity objects and calculates daily statistics. */
+// Stores activity objects and calculates daily statistics
 public class Tracker {
-    // Rounded estimates for a reference adult weighing 70 kg.
-    // Source: 2024 Adult Compendium of Physical Activities (MET values).
+    // Rounded estimates for a person who weighs 70kg
     private Activity[] activities = {
-        new Activity("Swimming", 7.4),
-        new Activity("Walking", 4.7),
-        new Activity("Running", 11.4),
-        new Activity("Basketball", 9.2),
-        new Activity("Weightlifting", 4.3),
-        new Activity("Soccer", 8.6),
-        new Activity("Tennis", 8.3),
-        new Activity("Jogging", 9.2)
+            new Activity("Swimming", 7.4),
+            new Activity("Walking", 4.7),
+            new Activity("Running", 11.4),
+            new Activity("Basketball", 9.2),
+            new Activity("Weightlifting", 4.3),
+            new Activity("Soccer", 8.6),
+            new Activity("Tennis", 8.3),
+            new Activity("Jogging", 9.2)
     };
 
     private ArrayList<ActivityLog> logs = new ArrayList<>();
@@ -21,6 +20,7 @@ public class Tracker {
         return activities;
     }
 
+    // Method to add new activities.
     public void addActivity(Activity activity, int minutes, int rating) {
         logs.add(new ActivityLog(activity, minutes, rating));
     }
@@ -37,6 +37,7 @@ public class Tracker {
         return total;
     }
 
+    // Method to return the previous activites and formatting them.
     public String getHistory() {
         String history = "";
 
@@ -104,5 +105,18 @@ public class Tracker {
             return "Rate an activity to see your favorites.";
         }
         return favorites;
+    }
+
+    // Return the weekly calories burned.
+    public double getWeeklyCalories() {
+        double total = 0;
+
+        for (ActivityLog log : logs) {
+            if (log.isThisWeek()) {
+                total += log.getCaloriesBurned();
+            }
+        }
+
+        return total;
     }
 }
