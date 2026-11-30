@@ -15,7 +15,7 @@ Pulse uses four Java classes that work together to display user-inputted workout
 - **ActivityLog.java:** Stores completed activities, including their duration, date, and enjoyment rating.
 - **Tracker.java:** Manages activity history, calculates calorie totals, tracks weekly progress, and ranks favorite activities.
 
-![Pulse System Diagram](https://drive.google.com/file/d/19n7hGiiIf0HOpdGLTafqSH6MSpwZhntG/view?usp=sharing)
+![Pulse System Diagram](docs/System%20Diagram.drawio.png)
 
 ## Tech Stack
 
