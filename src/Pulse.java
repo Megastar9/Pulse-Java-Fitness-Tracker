@@ -3,115 +3,151 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-/** The Swing interface for Pulse. */
 public class Pulse implements ActionListener {
     private Tracker tracker = new Tracker();
 
-    private JFrame frame = new JFrame("Pulse - Activity Tracker");
+    private JFrame frame = new JFrame("Pulse");
+
     private JComboBox<Activity> activityBox = new JComboBox<>(tracker.getActivities());
-    private JTextField minutesField = new JTextField();
-    private JComboBox<Integer> ratingBox = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
+
+    private JComboBox<Integer> ratingBox = new JComboBox<>(new Integer[] { 1, 2, 3, 4, 5 });
+
+    private JTextField minutesField = new JTextField(10);
     private JButton addButton = new JButton("Log Activity");
-    private JLabel caloriesLabel = new JLabel("Today's estimated calories: 0.0 kcal");
-    private JTextArea historyArea = new JTextArea();
-    private JTextArea favoritesArea = new JTextArea();
+    private JLabel caloriesLabel = new JLabel("Estimated Calories: 0.0");
+
+    private JTextArea historyArea = new JTextArea(8, 40);
+    private JTextArea favoritesArea = new JTextArea(5, 40);
+
+    private JTextField goalField = new JTextField(10);
+    private JButton goalButton = new JButton("Set Goal");
+    private JLabel goalLabel = new JLabel("No weekly goal set");
+    private JProgressBar progressBar = new JProgressBar(0, 100);
+
+    private double weeklyGoal = 0;
 
     public Pulse() {
-        frame.setSize(760, 470);
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setLocationRelativeTo(null);
+        JPanel panel = new JPanel();
 
-        JPanel main = new JPanel(new BorderLayout(12, 12));
-        main.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        // Activity input
+        panel.add(new JLabel("Activity:"));
+        panel.add(activityBox);
 
-        JPanel header = new JPanel(new GridLayout(3, 1));
-        JLabel title = new JLabel("PULSE");
-        title.setFont(new Font("SansSerif", Font.BOLD, 28));
-        title.setForeground(new Color(18, 110, 104));
-        caloriesLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
-        header.add(title);
-        header.add(caloriesLabel);
-        header.add(new JLabel("Estimates use a 70 kg reference adult, not personal measurements."));
-        main.add(header, BorderLayout.NORTH);
+        panel.add(new JLabel("Minutes:"));
+        panel.add(minutesField);
 
-        JPanel form = new JPanel(new GridLayout(2, 4, 8, 8));
-        form.setBorder(BorderFactory.createTitledBorder("Log an activity"));
-        form.add(new JLabel("Activity"));
-        form.add(new JLabel("Minutes"));
-        form.add(new JLabel("Enjoyment (1-5)"));
-        form.add(new JLabel(""));
-        form.add(activityBox);
-        form.add(minutesField);
-        form.add(ratingBox);
-        form.add(addButton);
-        main.add(form, BorderLayout.SOUTH);
+        panel.add(new JLabel("Enjoyment (1-5):"));
+        panel.add(ratingBox);
+        ratingBox.setSelectedItem(3);
 
+        panel.add(addButton);
+        panel.add(caloriesLabel);
+
+        // Activity history
+        panel.add(new JLabel("Today's Activities:"));
         historyArea.setEditable(false);
-        favoritesArea.setEditable(false);
-        JScrollPane historyPane = new JScrollPane(historyArea);
-        JScrollPane favoritesPane = new JScrollPane(favoritesArea);
-        historyPane.setBorder(BorderFactory.createTitledBorder("Today's activities"));
-        favoritesPane.setBorder(BorderFactory.createTitledBorder("Today's favorites"));
+        panel.add(new JScrollPane(historyArea));
 
-        JPanel dashboard = new JPanel(new GridLayout(1, 2, 10, 0));
-        dashboard.add(historyPane);
-        dashboard.add(favoritesPane);
-        main.add(dashboard, BorderLayout.CENTER);
+        // Favorite activities
+        panel.add(new JLabel("Favorite Activities:"));
+        favoritesArea.setEditable(false);
+        panel.add(new JScrollPane(favoritesArea));
+
+        // Weekly goal
+        panel.add(new JLabel("Weekly Calorie Goal:"));
+        panel.add(goalField);
+        panel.add(goalButton);
+
+        progressBar.setStringPainted(true);
+        panel.add(goalLabel);
+        panel.add(progressBar);
 
         addButton.addActionListener(this);
-        ratingBox.setSelectedItem(3);
-        frame.setContentPane(main);
-        refreshDashboard();
-        frame.setVisible(true);
+        goalButton.addActionListener(this);
 
-        // Refresh each minute so the dashboard resets when the date changes.
-        Timer timer = new Timer(60000, this);
-        timer.start();
+        frame.add(panel);
+        frame.setSize(650, 600);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
     }
 
     public void actionPerformed(ActionEvent event) {
         if (event.getSource() == addButton) {
             logActivity();
-        } else {
-            refreshDashboard();
+        } else if (event.getSource() == goalButton) {
+            setGoal();
         }
     }
 
     private void logActivity() {
-        int minutes;
-
         try {
-            minutes = Integer.parseInt(minutesField.getText().trim());
+            int minutes = Integer.parseInt(minutesField.getText());
+
+            if (minutes <= 0) {
+                JOptionPane.showMessageDialog(frame,
+                        "Enter positive minutes.");
+                return;
+            }
+
+            Activity activity = (Activity) activityBox.getSelectedItem();
+            int rating = (Integer) ratingBox.getSelectedItem();
+
+            tracker.addActivity(activity, minutes, rating);
+
+            caloriesLabel.setText(String.format(
+                    "Estimated Calories: %.1f",
+                    tracker.getTotalCalories()));
+
+            historyArea.setText(tracker.getHistory());
+            favoritesArea.setText(tracker.getFavorites());
+
+            minutesField.setText("");
+            updateProgress();
+
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(frame, "Enter a whole number of minutes.");
-            return;
+            JOptionPane.showMessageDialog(frame,
+                    "Enter a valid number.");
         }
-
-        if (minutes <= 0) {
-            JOptionPane.showMessageDialog(frame, "Minutes must be greater than zero.");
-            return;
-        }
-
-        Activity activity = (Activity) activityBox.getSelectedItem();
-        int rating = (Integer) ratingBox.getSelectedItem();
-
-        tracker.addActivity(activity, minutes, rating);
-        refreshDashboard();
-        minutesField.setText("");
     }
 
-    private void refreshDashboard() {
-        caloriesLabel.setText(String.format("Today's estimated calories: %.1f kcal",
-                tracker.getTotalCalories()));
-        historyArea.setText(tracker.getHistory());
-        favoritesArea.setText(tracker.getFavorites());
+    private void setGoal() {
+        try {
+            double goal = Double.parseDouble(goalField.getText());
+
+            if (!Double.isFinite(goal) || goal <= 0) {
+                JOptionPane.showMessageDialog(frame,
+                        "Enter a valid positive goal.");
+                return;
+            }
+
+            weeklyGoal = goal;
+            updateProgress();
+
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(frame,
+                    "Enter a valid goal.");
+        }
+    }
+
+    private void updateProgress() {
+        if (weeklyGoal == 0) {
+            return;
+        }
+
+        double weeklyCalories = tracker.getWeeklyCalories();
+
+        int percentage = (int) Math.min(100,
+                (weeklyCalories / weeklyGoal) * 100);
+
+        progressBar.setValue(percentage);
+
+        goalLabel.setText(String.format(
+                "%.1f / %.1f kcal",
+                weeklyCalories, weeklyGoal));
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                new Pulse();
-            }
-        });
+        SwingUtilities.invokeLater(() -> new Pulse());
     }
 }
